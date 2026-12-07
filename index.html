@@ -344,6 +344,8 @@ input:focus,select:focus,textarea:focus{
 input[readonly]{opacity:.65;cursor:default;background:var(--card2);}
 textarea{resize:vertical;min-height:80px;line-height:1.6;}
 select option{background:#fff;}
+.month-filter{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
+.month-filter select{padding:7px 12px;border:1px solid var(--border);border-radius:8px;background:#fff;font-size:12px;font-weight:600;color:var(--text);cursor:pointer;text-transform:none;letter-spacing:0;}
 
 /* ═══════════════════════════════════
    BUTTONS
@@ -1584,7 +1586,10 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
       <div class="page-title">Performance Dashboard</div>
       <div class="page-sub">HR Department · Live Data</div>
     </div>
-    <button class="btn btn-ghost btn-sm" onclick="fullSync()">↻ Refresh</button>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div class="month-filter"><span>Month</span><select class="month-sel" onchange="setMonthFilter(this.value)"></select></div>
+      <button class="btn btn-ghost btn-sm" onclick="fullSync()">↻ Refresh</button>
+    </div>
   </div>
   <div class="stat-grid">
     <div class="stat-card blue stat-card-clickable" onclick="openStatModal('total')">
@@ -1593,7 +1598,7 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
     </div>
     <div class="stat-card green stat-card-clickable" onclick="openStatModal('completed')">
       <div class="stat-label">Completed</div><div class="stat-value green" id="s-done">—</div>
-      <div class="stat-delta">On time / Late</div><div class="stat-hint">→ View details</div>
+      <div class="stat-delta" id="s-rate">On time / Late</div><div class="stat-hint">→ View details</div>
     </div>
     <div class="stat-card orange stat-card-clickable" onclick="openStatModal('pending')">
       <div class="stat-label">Pending</div><div class="stat-value orange" id="s-pending">—</div>
@@ -1605,7 +1610,7 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
     </div>
     <div class="stat-card blue stat-card-clickable" onclick="openStatModal('kpi')">
       <div class="stat-label">Avg KPI</div><div class="stat-value blue" id="s-kpi">—</div>
-      <div class="stat-delta">Team average</div><div class="stat-hint">→ View details</div>
+      <div class="stat-delta" id="s-kpi-sub">Team average</div><div class="stat-hint">→ View details</div>
     </div>
     <div class="stat-card green stat-card-clickable" onclick="openStatModal('team')">
       <div class="stat-label">Team Size</div><div class="stat-value green" id="s-team">—</div>
@@ -2084,7 +2089,10 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
       <div class="page-title" id="ed-name">My Dashboard</div>
       <div class="page-sub" id="ed-desig">Employee Portal</div>
     </div>
-    <button class="btn btn-ghost btn-sm" onclick="renderEmpDashboard()">↻ Refresh</button>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div class="month-filter"><span>Month</span><select class="month-sel" onchange="setMonthFilter(this.value)"></select></div>
+      <button class="btn btn-ghost btn-sm" onclick="renderEmpDashboard()">↻ Refresh</button>
+    </div>
   </div>
   <div class="stat-grid">
     <div class="stat-card blue"><div class="stat-label">Total Tasks</div><div class="stat-value blue" id="ed-total">—</div><div class="stat-delta">All assigned</div></div>
@@ -2442,7 +2450,10 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
       <div class="page-title">Pending Works</div>
       <div class="page-sub" id="pw-page-sub">Your task list</div>
     </div>
-    <button class="btn btn-ghost btn-sm" onclick="renderPendingWorks()">↻ Refresh</button>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div class="month-filter"><span>Month</span><select class="month-sel" onchange="setMonthFilter(this.value)"></select></div>
+      <button class="btn btn-ghost btn-sm" onclick="renderPendingWorks()">↻ Refresh</button>
+    </div>
   </div>
 
   <!-- Add Task Form (same as Task Assignment) -->
@@ -2740,6 +2751,7 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
 
 <script>
 const DB_URL='https://script.google.com/macros/s/AKfycbxz0im6XRfFn7t70zF6GKjg7DXg573zFOP5Hvu4XXUQlilyn-lYB2stLOTzzfduc7xPNw/exec';
+let FLT_MONTH=(function(){const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');})();
 let DB={staff:[],resigned:[],rTasks:[],rPW:[],aow:[],tasks:[],pendingWorks:[],reminders:[],taskMaster:[],comments:[],uploads:[],templates:[],seen:{},holidays:[],holidaySet:{},leaves:[],competencies:[],settings:{weeklyOff:[0]}};
 let dbConnected=false;
 let ADMIN_NAME='';
@@ -3889,6 +3901,29 @@ async function submitRemark(){
   catch(e){toast('Saved locally. DB sync failed.','var(--accent3)');}
 }
 
+// ── Month filter (shared by Dashboard, My Dashboard and Pending Works) ──
+// FLT_MONTH = 'YYYY-MM' or 'all'. Tasks are bucketed by target date month (same as Monthly Progress).
+const MONTH_NAMES=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function taskMonth(t){return String(t.targetDate||'').slice(0,7);}
+function inMonth(t){return FLT_MONTH==='all'||taskMonth(t)===FLT_MONTH;}
+function monthLabel(m){return m==='all'?'Overall':MONTH_NAMES[+m.slice(5,7)-1]+' '+m.slice(0,4);}
+function syncMonthSelects(){
+  const cur=todayStr().slice(0,7);const cy=+cur.slice(0,4);
+  let minY=cy,maxY=cy;
+  DB.tasks.forEach(t=>{const m=taskMonth(t);if(/^\d{4}-\d{2}$/.test(m)){minY=Math.min(minY,+m.slice(0,4));maxY=Math.max(maxY,+m.slice(0,4));}});
+  if(FLT_MONTH!=='all'){minY=Math.min(minY,+FLT_MONTH.slice(0,4));maxY=Math.max(maxY,+FLT_MONTH.slice(0,4));}
+  const list=[];
+  for(let y=maxY;y>=minY;y--)for(let m=12;m>=1;m--)list.push(y+'-'+String(m).padStart(2,'0'));
+  const opts='<option value="all">Overall (All months)</option>'+list.map(m=>`<option value="${m}">${monthLabel(m)}${m===cur?' (Current)':''}</option>`).join('');
+  document.querySelectorAll('.month-sel').forEach(sel=>{sel.innerHTML=opts;sel.value=FLT_MONTH;});
+}
+function setMonthFilter(v){
+  FLT_MONTH=v;syncMonthSelects();
+  renderDashboard();
+  if(currentUser&&currentUser.role==='employee')renderEmpDashboard();
+  const pw=document.getElementById('page-pending-works');if(pw&&pw.classList.contains('active'))renderPendingWorks();
+}
+
 // Month-wise progress (by target date): "completed / total" for each month that still has pending tasks.
 function monthProgressHTML(tasks,showAll){
   const g={};
@@ -3923,13 +3958,14 @@ function monthProgressHTML(tasks,showAll){
 }
 
 function renderDashboard(){
-  recalcStatuses();
-  const tasks=DB.tasks;const done=tasks.filter(t=>t.status==='Completed');const pend=tasks.filter(t=>t.status==='Pending');const miss=tasks.filter(t=>t.status==='Missed');
+  recalcStatuses();syncMonthSelects();
+  const tasks=DB.tasks.filter(inMonth);const done=tasks.filter(t=>t.status==='Completed');const pend=tasks.filter(t=>t.status==='Pending');const miss=tasks.filter(t=>t.status==='Missed');
   const kpis=done.map(t=>parseInt(t.kpi)||0);const avg=kpis.length?Math.round(kpis.reduce((a,b)=>a+b,0)/kpis.length):0;
   document.getElementById('s-total').textContent=tasks.length;document.getElementById('s-done').textContent=done.length;
   document.getElementById('s-pending').textContent=pend.length;document.getElementById('s-missed').textContent=miss.length;
   document.getElementById('s-kpi').textContent=avg||'—';document.getElementById('s-team').textContent=DB.staff.length;
-  {const mp=document.getElementById('dash-month-progress');if(mp)mp.innerHTML=monthProgressHTML(tasks,!!(document.getElementById('dash-month-all')||{}).checked);}
+  {const rd=tasks.filter(x=>x.status!=='Excused'&&x.status!=='Awaiting Approval').length;const rt=rd?Math.round(done.length/rd*100):0;const re=document.getElementById('s-rate');if(re)re.textContent=rt+'% completion · '+monthLabel(FLT_MONTH);const ke=document.getElementById('s-kpi-sub');if(ke)ke.textContent='Team average · '+monthLabel(FLT_MONTH);}
+  {const mp=document.getElementById('dash-month-progress');if(mp)mp.innerHTML=monthProgressHTML(DB.tasks,!!(document.getElementById('dash-month-all')||{}).checked);}
   const colors=['#3b5bdb','#0f9b6e','#e8840a','#d93025','#7048e8','#c2255c'];
   const empKpis={};DB.staff.forEach(s=>{empKpis[s.empId]={name:s.name,vals:[]};});
   tasks.forEach(t=>{if(t.kpi!==''&&empKpis[t.empId])empKpis[t.empId].vals.push(parseInt(t.kpi)||0);});
@@ -3961,13 +3997,13 @@ document.getElementById('type-chart').innerHTML=[['Daily',daily,'#3b5bdb'],['Wee
 function calcAvgByType(tasks,type){const t=tasks.filter(x=>x.taskType===type&&x.kpi!=='');if(!t.length)return'';return Math.round(t.map(x=>parseInt(x.kpi)||0).reduce((a,b)=>a+b)/t.length);}
 
 function openStatModal(type){
-  recalcStatuses();const tasks=DB.tasks;const done=tasks.filter(t=>t.status==='Completed');const pend=tasks.filter(t=>t.status==='Pending');const miss=tasks.filter(t=>t.status==='Missed');
+  recalcStatuses();const tasks=DB.tasks.filter(inMonth);const done=tasks.filter(t=>t.status==='Completed');const pend=tasks.filter(t=>t.status==='Pending');const miss=tasks.filter(t=>t.status==='Missed');
   const iconMap={total:'◆',completed:'✓',pending:'◎',missed:'⚠',kpi:'◈',team:'◉'};
   const titleMap={total:'Total Tasks',completed:'Completed Tasks',pending:'Pending Tasks',missed:'Missed Tasks',kpi:'KPI Summary',team:'Team Overview'};
   const subMap={total:'All assigned tasks across the team',completed:'Tasks finished within or after target date',pending:'Tasks still in progress',missed:'Tasks past their target date',kpi:'Key Performance Index by employee',team:'Employee roster and task load'};
   document.getElementById('stat-modal-icon').textContent=iconMap[type];
   document.getElementById('stat-modal-title').textContent=titleMap[type];
-  document.getElementById('stat-modal-sub').textContent=subMap[type];
+  document.getElementById('stat-modal-sub').textContent=subMap[type]+' · '+monthLabel(FLT_MONTH);
   const mBar=(pct,clr)=>{const p=Math.min(parseInt(pct)||0,100);return`<div class="mini-bar-wrap"><div class="mini-bar"><div class="mini-bar-fill" style="width:${p}%;background:${clr}"></div></div><span style="font-family:var(--mono);font-size:11px;color:${clr};min-width:28px;font-weight:600">${p}</span></div>`;};
   let summaryHTML='';let bodyHTML='';
   if(type==='total'){
@@ -4067,8 +4103,10 @@ function renderPendingWorks() {
     }
   }
 
-  // Get tasks scoped by role
-  let tasks = [...DB.tasks];
+  syncMonthSelects();
+
+  // Get tasks scoped by role (and selected month)
+  let tasks = DB.tasks.filter(inMonth);
   if (!isAdmin && currentUser) {
     tasks = tasks.filter(t => t.empId === currentUser.empId);
   }
@@ -4081,8 +4119,8 @@ function renderPendingWorks() {
   if (pwTabActive !== 'all') tasks = tasks.filter(t => t.status === pwTabActive);
 
   // Stats (unfiltered scope)
-  const scope = isAdmin ? DB.tasks
-    : DB.tasks.filter(t => t.empId === currentUser?.empId);
+  const scope = (isAdmin ? DB.tasks
+    : DB.tasks.filter(t => t.empId === currentUser?.empId)).filter(inMonth);
   const today = todayStr();
   document.getElementById('pw-s-open').textContent =
     scope.filter(t => t.status === 'Pending').length;
@@ -4556,8 +4594,8 @@ function renderAdminEmpView(){
 
 function renderEmpDashboard(){
   if(!currentUser||currentUser.role!=='employee')return;
-  recalcStatuses();const empId=currentUser.empId;const emp=DB.staff.find(s=>s.empId===empId);
-  const tasks=DB.tasks.filter(t=>t.empId===empId);const done=tasks.filter(t=>t.status==='Completed');const pend=tasks.filter(t=>t.status==='Pending');const miss=tasks.filter(t=>t.status==='Missed');
+  recalcStatuses();syncMonthSelects();const empId=currentUser.empId;const emp=DB.staff.find(s=>s.empId===empId);
+  const allMine=DB.tasks.filter(t=>t.empId===empId);const tasks=allMine.filter(inMonth);const done=tasks.filter(t=>t.status==='Completed');const pend=tasks.filter(t=>t.status==='Pending');const miss=tasks.filter(t=>t.status==='Missed');
   const kpis=done.map(t=>parseInt(t.kpi)||0);const avg=kpis.length?Math.round(kpis.reduce((a,b)=>a+b,0)/kpis.length):0;
   const kpiClr=avg>=90?'var(--accent2)':avg>=70?'var(--accent3)':avg>0?'var(--danger)':'var(--muted)';
   document.getElementById('ed-name').textContent=emp?emp.name:empId;
@@ -4568,7 +4606,7 @@ function renderEmpDashboard(){
   const rate=tasks.filter(x=>x.status!=='Excused'&&x.status!=='Awaiting Approval').length?Math.round((done.length/tasks.filter(x=>x.status!=='Excused'&&x.status!=='Awaiting Approval').length)*100):0;
   document.getElementById('ed-rate-bar').style.width=rate+'%';document.getElementById('ed-rate-num').textContent=rate+'%';
   const recent=tasks.filter(t=>!(AA_TYPES.includes(t.taskType)&&t.status==='Completed')).sort((a,b)=>(b.targetDate||'').localeCompare(a.targetDate||'')).slice(0,5);
-  {const mp=document.getElementById('ed-month-progress');if(mp)mp.innerHTML=monthProgressHTML(tasks,!!(document.getElementById('ed-month-all')||{}).checked);}
+  {const mp=document.getElementById('ed-month-progress');if(mp)mp.innerHTML=monthProgressHTML(allMine,!!(document.getElementById('ed-month-all')||{}).checked);}
   const rt=document.getElementById('ed-recent-tasks');
   rt.innerHTML=recent.length?recent.map(t=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);">
     <div><div style="font-size:13px;font-weight:600">${t.taskName}</div><div style="font-size:11px;color:var(--muted);margin-top:3px;font-weight:400">${t.taskType} · Target: ${formatDate(t.targetDate)}</div></div>
