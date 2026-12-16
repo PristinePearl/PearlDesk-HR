@@ -1628,6 +1628,10 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
     <div class="chart-box"><div class="chart-title">KPI by Employee</div><div class="bar-chart" id="kpi-chart"><div style="color:var(--muted);font-size:13px;align-self:center;font-weight:500">Loading…</div></div></div>
     <div class="chart-box"><div class="chart-title">Tasks by Type</div><div class="bar-chart" id="type-chart"><div style="color:var(--muted);font-size:13px;align-self:center;font-weight:500">Loading…</div></div></div>
   </div>
+  <div class="section" id="dash-pipe-sec">
+    <div class="section-title">⏳ Pipeline Tasks <span class="badge" id="dash-pipe-count">0</span> <span style="font-size:11px;font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0;margin-left:6px">Allotted for a future date · not started yet</span></div>
+    <div id="dash-pipe-list"></div>
+  </div>
   <div class="section">
     <div class="section-title">Monthly Progress <span class="badge">Months with pending tasks</span>
       <label style="float:right;font-size:11px;font-weight:500;color:var(--muted);cursor:pointer;text-transform:none;letter-spacing:0"><input type="checkbox" id="dash-month-all" onchange="renderDashboard()"> Show all months</label></div>
@@ -1839,7 +1843,7 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
     <div class="section-title">Filter</div>
     <div class="form-grid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">
       <div class="form-group"><label>Employee</label><select id="flt-emp"><option value="">All</option></select></div>
-      <div class="form-group"><label>Status</label><select id="flt-status"><option value="">All</option><option>Completed</option><option>Awaiting Approval</option><option>Pending</option><option>Missed</option><option>Excused</option></select></div>
+      <div class="form-group"><label>Status</label><select id="flt-status"><option value="">All</option><option>Completed</option><option>Awaiting Approval</option><option>Pending</option><option>Scheduled</option><option>Missed</option><option>Excused</option></select></div>
       <div class="form-group"><label>Task Type</label><select id="flt-type"><option value="">All</option><option>Daily</option><option>Weekly</option><option>Monthly</option><option>One Time</option></select></div>
     </div>
     <div class="btn-row"><button class="btn btn-ghost btn-sm" onclick="renderStatusTable()">⊙ Apply</button></div>
@@ -2117,6 +2121,10 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
       </div>
       <span id="ed-rate-num" style="font-family:var(--mono);font-size:14px;font-weight:700;color:var(--accent2);min-width:40px;letter-spacing:-.5px">0%</span>
     </div>
+  </div>
+  <div class="section" id="ed-pipe-sec">
+    <div class="section-title">⏳ Pipeline Tasks <span class="badge" id="ed-pipe-count">0</span> <span style="font-size:11px;font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0;margin-left:6px">Allotted for a future date · not started yet</span></div>
+    <div id="ed-pipe-list"></div>
   </div>
   <div class="section">
     <div class="section-title">Monthly Progress <span class="badge">Months with pending tasks</span>
@@ -2466,7 +2474,8 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
 
   <!-- Add Task Form (same as Task Assignment) -->
   <div class="section" id="pw-form-section">
-    <div class="section-title" id="pw-form-title">New Pending Work</div>
+    <div class="section-title" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center" onclick="togglePWForm()"><span id="pw-form-title">Add Pending Work</span><span id="pw-form-arrow" style="font-size:20px;font-weight:700;line-height:1;color:var(--accent);width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--accent-light)">−</span></div>
+    <div id="pw-form-body">
     <!-- Admin sees employee selector; staff gets their own ID auto-filled -->
     <div class="form-grid">
       <div class="form-group" id="pw-emp-wrap">
@@ -2501,6 +2510,7 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
     <div class="btn-row">
       <button class="btn btn-primary" onclick="pwAssignTask()">◆ Add to Pending Works</button>
     </div>
+    </div>
   </div>
 
   <!-- Stats -->
@@ -2513,6 +2523,8 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
       <div class="stat-value blue" id="pw-s-today">—</div></div>
     <div class="stat-card green"><div class="stat-label">Completed</div>
       <div class="stat-value green" id="pw-s-done">—</div></div>
+    <div class="stat-card purple stat-card-clickable" onclick="setPWTab('Pipeline',document.querySelector('#pw-tabs .inner-tab:last-child'))"><div class="stat-label">In Pipeline</div>
+      <div class="stat-value purple" id="pw-s-pipe">—</div></div>
   </div>
 
   <!-- Filter tabs -->
@@ -2522,6 +2534,7 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
       <div class="inner-tab" onclick="setPWTab('Pending',this)">Pending</div>
       <div class="inner-tab" onclick="setPWTab('Completed',this)">Completed</div>
       <div class="inner-tab" onclick="setPWTab('Missed',this)">Missed</div>
+      <div class="inner-tab" onclick="setPWTab('Pipeline',this)">⏳ Pipeline <span class="badge" id="pw-tab-pipe">0</span></div>
     </div>
 
     <!-- Admin filter by employee -->
@@ -2853,12 +2866,12 @@ function toast(msg,clr='var(--accent2)'){
 }
 
 function statusBadge(s,t){
-  const m={Completed:'badge-completed',Pending:'badge-pending',Missed:'badge-missed',Excused:'badge-excused','Awaiting Approval':'badge-await'};
+  const m={Completed:'badge-completed',Pending:'badge-pending',Missed:'badge-missed',Excused:'badge-excused',Scheduled:'badge-await','Awaiting Approval':'badge-await'};
   if(s==='Pending'&&t&&t.approval==='Returned')return`<span class="badge-status badge-returned">Returned</span>`;
   return`<span class="badge-status ${m[s]||'badge-pending'}">${s||'Pending'}</span>`;
 }
 // A task can be submitted by the employee unless it is already approved or waiting for approval
-function canSubmit(t){return !!t&&t.status!=='Completed'&&t.status!=='Awaiting Approval';}
+function canSubmit(t){return !!t&&t.status!=='Completed'&&t.status!=='Awaiting Approval'&&!isFutureTask(t);}
 function doneCell(t){return t.status==='Awaiting Approval'?'<span style="color:#7048e8;font-size:12px;font-weight:700">⏳ Awaiting approval</span>':'<span style="color:var(--accent2);font-size:12px;font-weight:700">✓ Done</span>';}
 
 function kpiBar(k){
@@ -2910,7 +2923,10 @@ function kpiForDone(t,cd){
 }
 function recalcStatuses(){
   const today=todayStr();
+  // employee: tasks whose allotment date has arrived (e.g. app left open past midnight) move from the pipeline into the task list
+  if(DB.futureOwn&&DB.futureOwn.length){const due=DB.futureOwn.filter(t=>!isFutureTask(t));if(due.length){due.forEach(t=>{if(!DB.tasks.includes(t))DB.tasks.push(t);});DB.futureOwn=DB.futureOwn.filter(isFutureTask);}}
   DB.tasks.concat(DB.rTasks||[]).forEach(t=>{
+    if(isFutureTask(t)){t.status='Scheduled';t.kpi='';t.score='';t.doneDate='';t.projKpi='';return;}   // allotment date not reached yet = pipeline
     const td=t.targetDate||'';
     const hasDone=!!(t.completedDate&&t.completedDate!=='');
     const inReview=hasDone&&t.approval==='Submitted';
@@ -3326,12 +3342,21 @@ async function autoAllotRecurring(){ return; /* done on the server (calendar-awa
   finally{aaRunning=false;}
 }
 // Pipeline = tasks allotted with a FUTURE allotment date (not started yet). Employees see them only here until the date arrives.
-function isFutureTask(t){return AA_TYPES.includes(t.taskType)&&String(t.assignedDate||'').slice(0,10)>todayStr();}
+function isFutureTask(t){return AA_TYPES.includes(t.taskType)&&!!t.assignedDate&&aaNorm(t.assignedDate)>todayStr();}
 function pipelineList(){
   const today=aaParse(todayStr());
-  const src=(currentUser&&currentUser.role==='employee')?(DB.futureOwn||[]):DB.tasks.filter(isFutureTask);
+  const src=(currentUser&&currentUser.role==='employee')?(DB.futureOwn||[]):DB.tasks.filter(t=>isFutureTask(t)&&(!DB.staff.length||DB.staff.some(x=>x.empId===t.empId)));
   return src.map(t=>{const n=aaNorm(t.assignedDate);return{L:t,next:n,days:Math.round((aaParse(n)-today)/86400000)};})
     .sort((a,b)=>a.days-b.days||(a.L.name||'').localeCompare(b.L.name||''));
+}
+function pipelineHTML(showEmp){
+  const pipe=pipelineList();
+  if(!pipe.length)return'<div class="empty-state"><div class="ei">✓</div><p>No tasks waiting for their allotment date</p></div>';
+  const dl=d=>d===1?'Tomorrow':d+' days';const dc=d=>d<=3?'var(--accent3)':d<=7?'var(--accent)':'var(--muted)';
+  return`<div class="table-wrap"><table><thead><tr>${showEmp?'<th>Employee</th>':''}<th>Task</th><th>Type</th><th>Starts On</th><th>Target</th><th>Days Left</th></tr></thead><tbody>`+pipe.map(x=>`<tr class="row-clickable" onclick="openTaskDetailModal('${x.L.id}')">${showEmp?`<td><strong>${x.L.name}</strong><br><span style="font-size:10px;color:var(--muted2)">${x.L.empId}</span></td>`:''}<td><strong>${x.L.taskName}</strong></td><td style="font-family:var(--mono);font-size:11px;color:var(--accent3);font-weight:700">${x.L.taskType}</td><td style="font-family:var(--mono);font-size:12px;font-weight:600">${formatDate(x.next)}</td><td style="font-family:var(--mono);font-size:12px">${formatDate(x.L.targetDate)}</td><td><span style="font-family:var(--mono);font-size:12px;font-weight:700;color:${dc(x.days)}">${dl(x.days)}</span></td></tr>`).join('')+'</tbody></table></div>';
+}
+function renderPipelineSections(){
+  [['dash-pipe',true],['ed-pipe',false]].forEach(([id,emp])=>{const l=document.getElementById(id+'-list');if(!l)return;l.innerHTML=pipelineHTML(emp);const c=document.getElementById(id+'-count');if(c)c.textContent=pipelineList().length;});
 }
 function renderRepeatManager(){
   const tb=document.getElementById('aa-table');if(!tb)return;
@@ -3753,7 +3778,7 @@ function openRemarkModal(id){
 function closeModal(id){document.getElementById(id).classList.remove('open');}
 
 function openTaskDetailModal(id){
-  const t=DB.tasks.find(x=>x.id===id);if(!t)return;
+  const t=DB.tasks.find(x=>x.id===id)||(DB.futureOwn||[]).find(x=>x.id===id);if(!t)return;
   const emp=DB.staff.find(s=>s.empId===t.empId);const team=emp?.team||'—';
   const kpiVal=t.kpi!==''&&t.kpi!==undefined?parseInt(t.kpi):null;
   const kpiClr=kpiVal===null?'var(--muted)':kpiVal>=90?'var(--accent2)':kpiVal>=70?'var(--accent3)':'var(--danger)';
@@ -3761,6 +3786,7 @@ function openTaskDetailModal(id){
   if(t.status==='Completed'&&t.doneDate&&t.targetDate){const diff=Math.ceil((new Date(t.doneDate)-new Date(t.targetDate))/(1000*60*60*24));timeInfo=diff<0?`<span style="color:var(--accent2);font-size:11px;font-weight:600">✓ ${Math.abs(diff)}d early</span>`:diff===0?`<span style="color:var(--accent2);font-size:11px;font-weight:600">✓ On target</span>`:`<span style="color:var(--accent3);font-size:11px;font-weight:600">⚠ ${diff}d late</span>`;}
   else if(t.status==='Missed'){const diff=Math.ceil((new Date()-new Date(t.targetDate))/(1000*60*60*24));timeInfo=`<span style="color:var(--danger);font-size:11px;font-weight:600">⚠ ${diff}d overdue</span>`;}
   else if(t.status==='Pending'&&t.targetDate){const diff=Math.ceil((new Date(t.targetDate)-new Date())/(1000*60*60*24));timeInfo=diff===0?`<span style="color:var(--danger);font-size:11px;font-weight:600">⚡ Due today</span>`:diff===1?`<span style="color:var(--accent3);font-size:11px;font-weight:600">⚡ Due tomorrow</span>`:diff>0?`<span style="color:var(--muted);font-size:11px;font-weight:500">◎ ${diff}d left</span>`:`<span style="color:var(--danger);font-size:11px;font-weight:600">⚠ Overdue</span>`;}
+  if(isFutureTask(t))timeInfo=`<span style="color:#7048e8;font-size:11px;font-weight:600">⏳ Pipeline · starts ${formatDate(aaNorm(t.assignedDate))}</span>`;
   if(t.status==='Awaiting Approval')timeInfo=`<span style="color:#7048e8;font-size:11px;font-weight:600">⏳ Awaiting manager approval</span>`;
   const isEmp=currentUser&&currentUser.role==='employee';
   document.getElementById('tdm-content').innerHTML=`
@@ -3950,7 +3976,7 @@ function monthProgressHTML(tasks,showAll){
   const g={};
   tasks.forEach(t=>{
     const m=String(t.targetDate||'').slice(0,7);
-    if(!/^\d{4}-\d{2}$/.test(m)||t.status==='Excused')return;
+    if(!/^\d{4}-\d{2}$/.test(m)||t.status==='Excused'||t.status==='Scheduled')return;
     const o=g[m]=g[m]||{total:0,done:0,pend:0,aw:0,miss:0};
     o.total++;
     if(t.status==='Completed')o.done++;
@@ -3983,7 +4009,7 @@ function renderDashboard(){
   const tasks=DB.tasks.filter(inMonth);const done=tasks.filter(t=>t.status==='Completed');const pend=tasks.filter(t=>t.status==='Pending');const miss=tasks.filter(t=>t.status==='Missed');
   const kpis=done.map(t=>parseInt(t.kpi)||0);const avg=kpis.length?Math.round(kpis.reduce((a,b)=>a+b,0)/kpis.length):0;
   document.getElementById('s-total').textContent=tasks.length;document.getElementById('s-done').textContent=done.length;
-  document.getElementById('s-pending').textContent=pend.length;{const pe=document.getElementById('s-pipeline');if(pe)pe.textContent=pipelineList().length;}document.getElementById('s-missed').textContent=miss.length;
+  document.getElementById('s-pending').textContent=pend.length;{const pe=document.getElementById('s-pipeline');if(pe)pe.textContent=pipelineList().length;}renderPipelineSections();document.getElementById('s-missed').textContent=miss.length;
   document.getElementById('s-kpi').textContent=avg||'—';document.getElementById('s-team').textContent=DB.staff.length;
   {const rd=tasks.filter(x=>x.status!=='Excused'&&x.status!=='Awaiting Approval').length;const rt=rd?Math.round(done.length/rd*100):0;const re=document.getElementById('s-rate');if(re)re.textContent=rt+'% completion · '+monthLabel(FLT_MONTH);const ke=document.getElementById('s-kpi-sub');if(ke)ke.textContent='Team average · '+monthLabel(FLT_MONTH);}
   {const mp=document.getElementById('dash-month-progress');if(mp)mp.innerHTML=monthProgressHTML(DB.tasks,!!(document.getElementById('dash-month-all')||{}).checked);}
@@ -4047,7 +4073,7 @@ function openStatModal(type){
     const dl=d=>d===1?'Tomorrow':d+' days';
     const dc=d=>d<=3?'var(--accent3)':'var(--muted)';
     summaryHTML=`<div class="sms-chip"><div class="sms-val" style="color:#7048e8">${pipe.length}</div><div class="sms-lbl">In Pipeline</div></div><div class="sms-chip"><div class="sms-val" style="color:var(--accent3)">${pipe.filter(x=>x.days<=7).length}</div><div class="sms-lbl">Within 7d</div></div><div class="sms-chip"><div class="sms-val" style="color:var(--accent2)">${pipe.filter(x=>x.days>7).length}</div><div class="sms-lbl">Later</div></div><div class="sms-chip"><div class="sms-val" style="color:var(--accent)">${new Set(pipe.map(x=>x.L.empId)).size}</div><div class="sms-lbl">Employees</div></div>`;
-    const rows=pipe.map(x=>`<tr><td><strong>${x.L.name}</strong><br><span style="font-size:10px;color:var(--muted2)">${x.L.empId}</span></td><td><strong>${x.L.taskName}</strong></td><td style="font-family:var(--mono);font-size:11px;color:var(--accent3);font-weight:700">${x.L.taskType}</td><td style="font-family:var(--mono);font-size:11px;font-weight:600">${formatDate(x.next)}</td><td style="font-family:var(--mono);font-size:11px">${formatDate(x.L.targetDate)}</td><td style="font-family:var(--mono);font-size:11px;font-weight:700;color:${dc(x.days)}">${dl(x.days)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty-state"><p>No tasks waiting for their allotment date</p></td></tr>';
+    const rows=pipe.map(x=>`<tr class="row-clickable" onclick="closeModal('stat-modal');openTaskDetailModal('${x.L.id}')"><td><strong>${x.L.name}</strong><br><span style="font-size:10px;color:var(--muted2)">${x.L.empId}</span></td><td><strong>${x.L.taskName}</strong></td><td style="font-family:var(--mono);font-size:11px;color:var(--accent3);font-weight:700">${x.L.taskType}</td><td style="font-family:var(--mono);font-size:11px;font-weight:600">${formatDate(x.next)}</td><td style="font-family:var(--mono);font-size:11px">${formatDate(x.L.targetDate)}</td><td style="font-family:var(--mono);font-size:11px;font-weight:700;color:${dc(x.days)}">${dl(x.days)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty-state"><p>No tasks waiting for their allotment date</p></td></tr>';
     bodyHTML=`<div class="stat-modal-section">Pipeline · Allotment Pending</div><div style="overflow-x:auto"><table class="stat-detail-table"><thead><tr><th>Employee</th><th>Task</th><th>Type</th><th>Starts On</th><th>Target</th><th>Days Left</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }else if(type==='missed'){
     const byEmp={};miss.forEach(t=>{byEmp[t.empId]=(byEmp[t.empId]||0)+1;});const worst=Object.entries(byEmp).sort((a,b)=>b[1]-a[1]).slice(0,1)[0];const worstName=worst?(DB.staff.find(s=>s.empId===worst[0])?.name||worst[0]):'—';
@@ -4131,6 +4157,23 @@ function renderPendingWorks() {
     }
   }
 
+  // Employee: form starts collapsed (once per login)
+  if (!isAdmin && window._pwFormFor !== currentUser?.empId) { window._pwFormFor = currentUser?.empId; togglePWForm(true); }
+  if (isAdmin && window._pwFormFor) { window._pwFormFor = null; togglePWForm(false); }
+
+  // Employee: fill Area of Work from their own areas (keeps current pick)
+  if (!isAdmin && currentUser) {
+    const aSel = document.getElementById('pw-t-area');
+    if (aSel) {
+      const keep = aSel.value;
+      const areas = [...new Set(DB.aow.filter(a => a.empId === currentUser.empId).map(a => a.area))];
+      aSel.innerHTML = areas.length
+        ? areas.map(a => `<option ${a===keep?'selected':''}>${a}</option>`).join('')
+        : '<option>— No area assigned —</option>';
+      pwRefreshNames();
+    }
+  }
+
   syncMonthSelects();
 
   // Get tasks scoped by role (and selected month)
@@ -4143,8 +4186,15 @@ function renderPendingWorks() {
   const fEmp = document.getElementById('pw-flt-emp')?.value || '';
   if (fEmp) tasks = tasks.filter(t => t.empId === fEmp);
 
+  // Pipeline tab = tasks allotted for a future date (not started yet)
+  const pipeAll = pipelineList().filter(x => isAdmin || x.L.empId === currentUser?.empId)
+    .filter(x => !fEmp || x.L.empId === fEmp);
+  const pe = document.getElementById('pw-s-pipe'); if (pe) pe.textContent = pipeAll.length;
+  const pt = document.getElementById('pw-tab-pipe'); if (pt) pt.textContent = pipeAll.length;
+
   // Apply tab filter
-  if (pwTabActive !== 'all') tasks = tasks.filter(t => t.status === pwTabActive);
+  if (pwTabActive === 'Pipeline') tasks = pipeAll.map(x => x.L);
+  else if (pwTabActive !== 'all') tasks = tasks.filter(t => t.status === pwTabActive);
 
   // Stats (unfiltered scope)
   const scope = (isAdmin ? DB.tasks
@@ -4167,7 +4217,19 @@ function renderPendingWorks() {
     return;
   }
 
-  tb.innerHTML = tasks.map(t => `
+  tb.innerHTML = tasks.map(t => isFutureTask(t) ? `
+    <tr class="row-clickable" onclick="openTaskDetailModal('${t.id}')">
+      <td style="font-family:var(--mono);font-size:10px;color:var(--muted2)">${t.id}</td>
+      <td style="font-size:12px;color:#7048e8;font-weight:600">Starts ${formatDate(aaNorm(t.assignedDate))}</td>
+      <td><strong>${t.name}</strong></td>
+      <td style="font-size:12px">${t.area}</td>
+      <td><span style="font-family:var(--mono);font-size:11px;color:var(--accent3);font-weight:700">${t.taskType}</span></td>
+      <td><strong>${t.taskName}</strong></td>
+      <td style="font-family:var(--mono);font-size:12px">${formatDate(t.targetDate)}</td>
+      <td><span class="badge-status badge-await">⏳ Pipeline</span></td>
+      <td>—</td>
+      <td onclick="event.stopPropagation()"><span style="font-size:11px;color:var(--muted)">Not started</span></td>
+    </tr>` : `
     <tr class="row-clickable" onclick="openTaskDetailModal('${t.id}')">
       <td style="font-family:var(--mono);font-size:10px;color:var(--muted2)">${t.id}</td>
       <td style="font-size:12px;color:var(--muted)">${formatDate(t.assignedDate)}</td>
@@ -4189,6 +4251,13 @@ function renderPendingWorks() {
     </tr>`).join('');
 }
 
+function togglePWForm(force) {
+  const b = document.getElementById('pw-form-body'), a = document.getElementById('pw-form-arrow');
+  if (!b) return;
+  const hide = typeof force === 'boolean' ? force : b.style.display !== 'none';
+  b.style.display = hide ? 'none' : '';
+  if (a) a.textContent = hide ? '+' : '−';
+}
 function pwFillArea() {
   const empId = document.getElementById('pw-t-emp').value;
   const areas = DB.aow.filter(a => a.empId === empId);
@@ -4629,7 +4698,7 @@ function renderEmpDashboard(){
   document.getElementById('ed-name').textContent=emp?emp.name:empId;
   document.getElementById('ed-desig').textContent=emp?(emp.designation||'Employee'):'';
   document.getElementById('ed-total').textContent=tasks.length;document.getElementById('ed-done').textContent=done.length;
-  document.getElementById('ed-pending').textContent=pend.length;{const pe=document.getElementById('ed-pipeline');if(pe)pe.textContent=pipelineList().length;}document.getElementById('ed-missed').textContent=miss.length;
+  document.getElementById('ed-pending').textContent=pend.length;{const pe=document.getElementById('ed-pipeline');if(pe)pe.textContent=pipelineList().length;}renderPipelineSections();document.getElementById('ed-missed').textContent=miss.length;
   document.getElementById('ed-kpi').textContent=avg||'—';document.getElementById('ed-kpi').style.color=kpiClr;
   const rate=tasks.filter(x=>x.status!=='Excused'&&x.status!=='Awaiting Approval').length?Math.round((done.length/tasks.filter(x=>x.status!=='Excused'&&x.status!=='Awaiting Approval').length)*100):0;
   document.getElementById('ed-rate-bar').style.width=rate+'%';document.getElementById('ed-rate-num').textContent=rate+'%';
@@ -4973,6 +5042,7 @@ window.openStatModal = function(type) {
     _origOpenStatModal(type);
     return;
   }
+  if (type === 'pipeline') { _origOpenStatModal(type); return; }   // pipeline list is already employee-scoped
   // Employee version — filter to their tasks only
   recalcStatuses();
   const empId = currentUser.empId;
@@ -5096,7 +5166,7 @@ window.renderEmpDashboard = function() {
   _notifEmpDash();
   // Make stat cards clickable for employees
   const statCards = document.querySelectorAll('#page-emp-dash .stat-card');
-  const types = ['total','completed','pending','missed','kpi'];
+  const types = ['total','completed','pending','pipeline','missed','kpi'];
   statCards.forEach((card, i) => {
     if (types[i]) {
       card.style.cursor = 'pointer';
