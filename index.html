@@ -264,6 +264,9 @@ body::before{
 .stat-card.green::after{background:linear-gradient(90deg,#0f9b6e,#20c997);}
 .stat-card.orange::after{background:linear-gradient(90deg,#e8840a,#fca130);}
 .stat-card.red::after{background:linear-gradient(90deg,#d93025,#f44336);}
+.stat-card.purple::after{background:linear-gradient(90deg,#7048e8,#9775fa);}
+.stat-card.purple::before{background:#7048e8;}
+.stat-value.purple{color:#7048e8;}
 
 /* Decorative bg shape */
 .stat-card::before{
@@ -1587,7 +1590,7 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
       <div class="page-sub">HR Department · Live Data</div>
     </div>
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-      <div class="month-filter"><span>Month</span><select class="month-sel" onchange="setMonthFilter(this.value)"></select></div>
+      <div class="month-filter"><span>Year</span><select class="year-sel" onchange="setYearFilter(this.value)"></select><span>Month</span><select class="month-sel" onchange="setMonthFilter(this.value)"></select></div>
       <button class="btn btn-ghost btn-sm" onclick="fullSync()">↻ Refresh</button>
     </div>
   </div>
@@ -1603,6 +1606,10 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
     <div class="stat-card orange stat-card-clickable" onclick="openStatModal('pending')">
       <div class="stat-label">Pending</div><div class="stat-value orange" id="s-pending">—</div>
       <div class="stat-delta">In progress</div><div class="stat-hint">→ View details</div>
+    </div>
+    <div class="stat-card purple stat-card-clickable" onclick="openStatModal('pipeline')">
+      <div class="stat-label">In Pipeline</div><div class="stat-value purple" id="s-pipeline">—</div>
+      <div class="stat-delta">Allotment pending</div><div class="stat-hint">→ View details</div>
     </div>
     <div class="stat-card red stat-card-clickable" onclick="openStatModal('missed')">
       <div class="stat-label">Missed</div><div class="stat-value red" id="s-missed">—</div>
@@ -2090,7 +2097,7 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
       <div class="page-sub" id="ed-desig">Employee Portal</div>
     </div>
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-      <div class="month-filter"><span>Month</span><select class="month-sel" onchange="setMonthFilter(this.value)"></select></div>
+      <div class="month-filter"><span>Year</span><select class="year-sel" onchange="setYearFilter(this.value)"></select><span>Month</span><select class="month-sel" onchange="setMonthFilter(this.value)"></select></div>
       <button class="btn btn-ghost btn-sm" onclick="renderEmpDashboard()">↻ Refresh</button>
     </div>
   </div>
@@ -2098,6 +2105,7 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
     <div class="stat-card blue"><div class="stat-label">Total Tasks</div><div class="stat-value blue" id="ed-total">—</div><div class="stat-delta">All assigned</div></div>
     <div class="stat-card green"><div class="stat-label">Completed</div><div class="stat-value green" id="ed-done">—</div><div class="stat-delta">Finished tasks</div></div>
     <div class="stat-card orange"><div class="stat-label">Pending</div><div class="stat-value orange" id="ed-pending">—</div><div class="stat-delta">In progress</div></div>
+    <div class="stat-card purple stat-card-clickable" onclick="openStatModal('pipeline')"><div class="stat-label">In Pipeline</div><div class="stat-value purple" id="ed-pipeline">—</div><div class="stat-delta">Allotment pending</div></div>
     <div class="stat-card red"><div class="stat-label">Missed</div><div class="stat-value red" id="ed-missed">—</div><div class="stat-delta">Past target date</div></div>
     <div class="stat-card blue"><div class="stat-label">Avg KPI</div><div class="stat-value" id="ed-kpi" style="font-size:32px;font-weight:800;margin-top:8px;letter-spacing:-1px">—</div><div class="stat-delta">Overall score</div></div>
   </div>
@@ -2451,7 +2459,7 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
       <div class="page-sub" id="pw-page-sub">Your task list</div>
     </div>
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-      <div class="month-filter"><span>Month</span><select class="month-sel" onchange="setMonthFilter(this.value)"></select></div>
+      <div class="month-filter"><span>Year</span><select class="year-sel" onchange="setYearFilter(this.value)"></select><span>Month</span><select class="month-sel" onchange="setMonthFilter(this.value)"></select></div>
       <button class="btn btn-ghost btn-sm" onclick="renderPendingWorks()">↻ Refresh</button>
     </div>
   </div>
@@ -2751,7 +2759,8 @@ body.app-exit .layout,body.app-exit .topbar{transition:opacity .5s ease,transfor
 
 <script>
 const DB_URL='https://script.google.com/macros/s/AKfycbxz0im6XRfFn7t70zF6GKjg7DXg573zFOP5Hvu4XXUQlilyn-lYB2stLOTzzfduc7xPNw/exec';
-let FLT_MONTH=(function(){const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');})();
+let FLT_YEAR=String(new Date().getFullYear());let FLT_MON=String(new Date().getMonth()+1).padStart(2,'0');
+let FLT_MONTH=FLT_YEAR+'-'+FLT_MON;
 let DB={staff:[],resigned:[],rTasks:[],rPW:[],aow:[],tasks:[],pendingWorks:[],reminders:[],taskMaster:[],comments:[],uploads:[],templates:[],seen:{},holidays:[],holidaySet:{},leaves:[],competencies:[],settings:{weeklyOff:[0]}};
 let dbConnected=false;
 let ADMIN_NAME='';
@@ -2797,7 +2806,7 @@ async function fullSync(){
     if(Array.isArray(d.holidays)){DB.holidays=d.holidays.map(h=>({date:fmtDate(h.DATE),name:String(h.NAME||'')})).filter(h=>h.date);}
     if(Array.isArray(d.leaves)){DB.leaves=d.leaves.map(l=>({id:String(l.LEAVE_ID||''),empId:String(l.EMP_ID||''),name:String(l.NAME||''),from:fmtDate(l.FROM_DATE),to:fmtDate(l.TO_DATE),reason:String(l.REASON||'')})).filter(l=>l.id&&l.from&&l.to);}
     if(Array.isArray(d.competencies)){DB.competencies=d.competencies.map(c=>({empId:String(c.EMP_ID||''),name:String(c.NAME||''),period:String(c.PERIOD||'').slice(0,7),punctuality:cn(c.PUNCTUALITY),communication:cn(c.COMMUNICATION_TEAMWORK),planning:cn(c.WORK_PLANNING),initiation:cn(c.PROCESS_INITIATION),knowledge:cn(c.KNOWLEDGE),integrity:cn(c.INTEGRITY),remarks:String(c.REMARKS||''),ratedBy:String(c.RATED_BY||''),updatedAt:String(c.UPDATED_AT||'')})).filter(c=>c.empId&&c.period);}
-    if(currentUser&&currentUser.role==='employee'){const td0=todayStr();DB.tasks=DB.tasks.filter(t=>!(AA_TYPES.includes(t.taskType)&&String(t.assignedDate||'').slice(0,10)>td0));}   // not visible until its allotment date
+    if(currentUser&&currentUser.role==='employee'){const td0=todayStr();DB.futureOwn=DB.tasks.filter(t=>t.empId===currentUser.empId&&AA_TYPES.includes(t.taskType)&&String(t.assignedDate||'').slice(0,10)>td0);DB.tasks=DB.tasks.filter(t=>!(AA_TYPES.includes(t.taskType)&&String(t.assignedDate||'').slice(0,10)>td0));}   // not visible until its allotment date
     {const rs={};DB.resigned.forEach(s=>{rs[s.empId]=1;});DB.rTasks=DB.tasks.filter(t=>rs[t.empId]);DB.tasks=DB.tasks.filter(t=>!rs[t.empId]);DB.rPW=DB.pendingWorks.filter(p=>rs[p.empId]);DB.pendingWorks=DB.pendingWorks.filter(p=>!rs[p.empId]);}
     if(d.settings){const raw=d.settings.WEEKLY_OFF===undefined?'0':String(d.settings.WEEKLY_OFF);DB.settings.weeklyOff=raw.split(',').map(x=>x.trim()).filter(x=>x!=='').map(Number).filter(x=>x>=0&&x<=6);}
     DB.holidaySet={};DB.holidays.forEach(h=>{DB.holidaySet[h.date]=1;});
@@ -3315,6 +3324,14 @@ async function autoAllotRecurring(){ return; /* done on the server (calendar-awa
     refreshAllViews();
   }catch(e){console.error('autoAllot',e);}
   finally{aaRunning=false;}
+}
+// Pipeline = tasks allotted with a FUTURE allotment date (not started yet). Employees see them only here until the date arrives.
+function isFutureTask(t){return AA_TYPES.includes(t.taskType)&&String(t.assignedDate||'').slice(0,10)>todayStr();}
+function pipelineList(){
+  const today=aaParse(todayStr());
+  const src=(currentUser&&currentUser.role==='employee')?(DB.futureOwn||[]):DB.tasks.filter(isFutureTask);
+  return src.map(t=>{const n=aaNorm(t.assignedDate);return{L:t,next:n,days:Math.round((aaParse(n)-today)/86400000)};})
+    .sort((a,b)=>a.days-b.days||(a.L.name||'').localeCompare(b.L.name||''));
 }
 function renderRepeatManager(){
   const tb=document.getElementById('aa-table');if(!tb)return;
@@ -3905,24 +3922,28 @@ async function submitRemark(){
 // FLT_MONTH = 'YYYY-MM' or 'all'. Tasks are bucketed by target date month (same as Monthly Progress).
 const MONTH_NAMES=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function taskMonth(t){return String(t.targetDate||'').slice(0,7);}
-function inMonth(t){return FLT_MONTH==='all'||taskMonth(t)===FLT_MONTH;}
-function monthLabel(m){return m==='all'?'Overall':MONTH_NAMES[+m.slice(5,7)-1]+' '+m.slice(0,4);}
+function inMonth(t){if(isFutureTask(t))return false;return FLT_MONTH==='all'||taskMonth(t).indexOf(FLT_MONTH)===0;}
+function monthLabel(m){if(m==='all')return'Overall';if(m.length===4)return'Year '+m;return MONTH_NAMES[+m.slice(5,7)-1]+' '+m.slice(0,4);}
+function recalcFltMonth(){FLT_MONTH=FLT_YEAR==='all'?'all':(FLT_MON==='all'?FLT_YEAR:FLT_YEAR+'-'+FLT_MON);}
 function syncMonthSelects(){
-  const cur=todayStr().slice(0,7);const cy=+cur.slice(0,4);
+  const cy=+todayStr().slice(0,4);
   let minY=cy,maxY=cy;
   DB.tasks.forEach(t=>{const m=taskMonth(t);if(/^\d{4}-\d{2}$/.test(m)){minY=Math.min(minY,+m.slice(0,4));maxY=Math.max(maxY,+m.slice(0,4));}});
-  if(FLT_MONTH!=='all'){minY=Math.min(minY,+FLT_MONTH.slice(0,4));maxY=Math.max(maxY,+FLT_MONTH.slice(0,4));}
-  const list=[];
-  for(let y=maxY;y>=minY;y--)for(let m=12;m>=1;m--)list.push(y+'-'+String(m).padStart(2,'0'));
-  const opts='<option value="all">Overall (All months)</option>'+list.map(m=>`<option value="${m}">${monthLabel(m)}${m===cur?' (Current)':''}</option>`).join('');
-  document.querySelectorAll('.month-sel').forEach(sel=>{sel.innerHTML=opts;sel.value=FLT_MONTH;});
+  if(FLT_YEAR!=='all'){minY=Math.min(minY,+FLT_YEAR);maxY=Math.max(maxY,+FLT_YEAR);}
+  let yo='<option value="all">All Years</option>';
+  for(let y=maxY;y>=minY;y--)yo+=`<option value="${y}">${y}${y===cy?' (Current)':''}</option>`;
+  let mo='<option value="all">All Months</option>'+MONTH_NAMES.map((n,i)=>`<option value="${String(i+1).padStart(2,'0')}">${n}</option>`).join('');
+  document.querySelectorAll('.year-sel').forEach(sel=>{sel.innerHTML=yo;sel.value=FLT_YEAR;});
+  document.querySelectorAll('.month-sel').forEach(sel=>{sel.innerHTML=mo;sel.value=FLT_MON;sel.disabled=(FLT_YEAR==='all');sel.style.opacity=FLT_YEAR==='all'?'.5':'';});
 }
-function setMonthFilter(v){
-  FLT_MONTH=v;syncMonthSelects();
+function refreshAfterFilter(){
+  syncMonthSelects();
   renderDashboard();
   if(currentUser&&currentUser.role==='employee')renderEmpDashboard();
   const pw=document.getElementById('page-pending-works');if(pw&&pw.classList.contains('active'))renderPendingWorks();
 }
+function setYearFilter(v){FLT_YEAR=v;if(v==='all')FLT_MON='all';recalcFltMonth();refreshAfterFilter();}
+function setMonthFilter(v){FLT_MON=v;recalcFltMonth();refreshAfterFilter();}
 
 // Month-wise progress (by target date): "completed / total" for each month that still has pending tasks.
 function monthProgressHTML(tasks,showAll){
@@ -3962,7 +3983,7 @@ function renderDashboard(){
   const tasks=DB.tasks.filter(inMonth);const done=tasks.filter(t=>t.status==='Completed');const pend=tasks.filter(t=>t.status==='Pending');const miss=tasks.filter(t=>t.status==='Missed');
   const kpis=done.map(t=>parseInt(t.kpi)||0);const avg=kpis.length?Math.round(kpis.reduce((a,b)=>a+b,0)/kpis.length):0;
   document.getElementById('s-total').textContent=tasks.length;document.getElementById('s-done').textContent=done.length;
-  document.getElementById('s-pending').textContent=pend.length;document.getElementById('s-missed').textContent=miss.length;
+  document.getElementById('s-pending').textContent=pend.length;{const pe=document.getElementById('s-pipeline');if(pe)pe.textContent=pipelineList().length;}document.getElementById('s-missed').textContent=miss.length;
   document.getElementById('s-kpi').textContent=avg||'—';document.getElementById('s-team').textContent=DB.staff.length;
   {const rd=tasks.filter(x=>x.status!=='Excused'&&x.status!=='Awaiting Approval').length;const rt=rd?Math.round(done.length/rd*100):0;const re=document.getElementById('s-rate');if(re)re.textContent=rt+'% completion · '+monthLabel(FLT_MONTH);const ke=document.getElementById('s-kpi-sub');if(ke)ke.textContent='Team average · '+monthLabel(FLT_MONTH);}
   {const mp=document.getElementById('dash-month-progress');if(mp)mp.innerHTML=monthProgressHTML(DB.tasks,!!(document.getElementById('dash-month-all')||{}).checked);}
@@ -3998,12 +4019,12 @@ function calcAvgByType(tasks,type){const t=tasks.filter(x=>x.taskType===type&&x.
 
 function openStatModal(type){
   recalcStatuses();const tasks=DB.tasks.filter(inMonth);const done=tasks.filter(t=>t.status==='Completed');const pend=tasks.filter(t=>t.status==='Pending');const miss=tasks.filter(t=>t.status==='Missed');
-  const iconMap={total:'◆',completed:'✓',pending:'◎',missed:'⚠',kpi:'◈',team:'◉'};
-  const titleMap={total:'Total Tasks',completed:'Completed Tasks',pending:'Pending Tasks',missed:'Missed Tasks',kpi:'KPI Summary',team:'Team Overview'};
-  const subMap={total:'All assigned tasks across the team',completed:'Tasks finished within or after target date',pending:'Tasks still in progress',missed:'Tasks past their target date',kpi:'Key Performance Index by employee',team:'Employee roster and task load'};
+  const iconMap={total:'◆',completed:'✓',pending:'◎',pipeline:'⏳',missed:'⚠',kpi:'◈',team:'◉'};
+  const titleMap={total:'Total Tasks',completed:'Completed Tasks',pending:'Pending Tasks',pipeline:'Pipeline Tasks',missed:'Missed Tasks',kpi:'KPI Summary',team:'Team Overview'};
+  const subMap={total:'All assigned tasks across the team',completed:'Tasks finished within or after target date',pending:'Tasks still in progress',pipeline:'Tasks allotted for a future date · days left to start',missed:'Tasks past their target date',kpi:'Key Performance Index by employee',team:'Employee roster and task load'};
   document.getElementById('stat-modal-icon').textContent=iconMap[type];
   document.getElementById('stat-modal-title').textContent=titleMap[type];
-  document.getElementById('stat-modal-sub').textContent=subMap[type]+' · '+monthLabel(FLT_MONTH);
+  document.getElementById('stat-modal-sub').textContent=subMap[type]+(type==='pipeline'?'':' · '+monthLabel(FLT_MONTH));
   const mBar=(pct,clr)=>{const p=Math.min(parseInt(pct)||0,100);return`<div class="mini-bar-wrap"><div class="mini-bar"><div class="mini-bar-fill" style="width:${p}%;background:${clr}"></div></div><span style="font-family:var(--mono);font-size:11px;color:${clr};min-width:28px;font-weight:600">${p}</span></div>`;};
   let summaryHTML='';let bodyHTML='';
   if(type==='total'){
@@ -4021,6 +4042,13 @@ function openStatModal(type){
     summaryHTML=`<div class="sms-chip"><div class="sms-val" style="color:var(--accent3)">${pend.length}</div><div class="sms-lbl">Pending</div></div><div class="sms-chip"><div class="sms-val" style="color:var(--danger)">${urgent.length}</div><div class="sms-lbl">Due ≤ 3d</div></div><div class="sms-chip"><div class="sms-val" style="color:var(--accent)">${pend.filter(t=>t.taskType==='Daily').length}</div><div class="sms-lbl">Daily</div></div><div class="sms-chip"><div class="sms-val" style="color:var(--accent2)">${pend.filter(t=>t.taskType==='Weekly').length}</div><div class="sms-lbl">Weekly</div></div>`;
     const rows=pend.sort((a,b)=>(a.targetDate||'').localeCompare(b.targetDate||'')).map(t=>{const daysLeft=t.targetDate?Math.ceil((new Date(t.targetDate)-today)/(1000*60*60*24)):null;const urgClr=daysLeft!==null&&daysLeft<=1?'var(--danger)':daysLeft<=3?'var(--accent3)':'var(--muted)';return`<tr><td style="font-family:var(--mono);font-size:10px;color:var(--muted2)">${t.id}</td><td><strong>${t.taskName}</strong></td><td style="color:var(--muted);font-size:11px">${t.name}</td><td style="font-family:var(--mono);font-size:11px;color:var(--accent3);font-weight:700">${t.taskType}</td><td style="font-family:var(--mono);font-size:11px;font-weight:500">${formatDate(t.targetDate)}</td><td style="font-family:var(--mono);font-size:11px;color:${urgClr};font-weight:700">${daysLeft!==null?(daysLeft===0?'Today':daysLeft===1?'Tomorrow':daysLeft>0?daysLeft+'d left':'Overdue'):'—'}</td></tr>`;}).join('')||'<tr><td colspan="6" class="empty-state"><p>No pending tasks</p></td></tr>';
     bodyHTML=`<div class="stat-modal-section">Pending Tasks · By Due Date</div><div style="overflow-x:auto"><table class="stat-detail-table"><thead><tr><th>ID</th><th>Task</th><th>Employee</th><th>Type</th><th>Target</th><th>Due In</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  }else if(type==='pipeline'){
+    const pipe=pipelineList();
+    const dl=d=>d===1?'Tomorrow':d+' days';
+    const dc=d=>d<=3?'var(--accent3)':'var(--muted)';
+    summaryHTML=`<div class="sms-chip"><div class="sms-val" style="color:#7048e8">${pipe.length}</div><div class="sms-lbl">In Pipeline</div></div><div class="sms-chip"><div class="sms-val" style="color:var(--accent3)">${pipe.filter(x=>x.days<=7).length}</div><div class="sms-lbl">Within 7d</div></div><div class="sms-chip"><div class="sms-val" style="color:var(--accent2)">${pipe.filter(x=>x.days>7).length}</div><div class="sms-lbl">Later</div></div><div class="sms-chip"><div class="sms-val" style="color:var(--accent)">${new Set(pipe.map(x=>x.L.empId)).size}</div><div class="sms-lbl">Employees</div></div>`;
+    const rows=pipe.map(x=>`<tr><td><strong>${x.L.name}</strong><br><span style="font-size:10px;color:var(--muted2)">${x.L.empId}</span></td><td><strong>${x.L.taskName}</strong></td><td style="font-family:var(--mono);font-size:11px;color:var(--accent3);font-weight:700">${x.L.taskType}</td><td style="font-family:var(--mono);font-size:11px;font-weight:600">${formatDate(x.next)}</td><td style="font-family:var(--mono);font-size:11px">${formatDate(x.L.targetDate)}</td><td style="font-family:var(--mono);font-size:11px;font-weight:700;color:${dc(x.days)}">${dl(x.days)}</td></tr>`).join('')||'<tr><td colspan="6" class="empty-state"><p>No tasks waiting for their allotment date</p></td></tr>';
+    bodyHTML=`<div class="stat-modal-section">Pipeline · Allotment Pending</div><div style="overflow-x:auto"><table class="stat-detail-table"><thead><tr><th>Employee</th><th>Task</th><th>Type</th><th>Starts On</th><th>Target</th><th>Days Left</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }else if(type==='missed'){
     const byEmp={};miss.forEach(t=>{byEmp[t.empId]=(byEmp[t.empId]||0)+1;});const worst=Object.entries(byEmp).sort((a,b)=>b[1]-a[1]).slice(0,1)[0];const worstName=worst?(DB.staff.find(s=>s.empId===worst[0])?.name||worst[0]):'—';
     summaryHTML=`<div class="sms-chip"><div class="sms-val" style="color:var(--danger)">${miss.length}</div><div class="sms-lbl">Missed</div></div><div class="sms-chip"><div class="sms-val" style="color:var(--accent3)">${miss.filter(t=>t.taskType==='Daily').length}</div><div class="sms-lbl">Daily</div></div><div class="sms-chip"><div class="sms-val" style="color:var(--accent3)">${miss.filter(t=>t.taskType==='Weekly').length}</div><div class="sms-lbl">Weekly</div></div><div class="sms-chip"><div class="sms-val" style="color:var(--danger);font-size:14px;margin-top:4px">${worstName}</div><div class="sms-lbl">Most Missed</div></div>`;
@@ -4601,7 +4629,7 @@ function renderEmpDashboard(){
   document.getElementById('ed-name').textContent=emp?emp.name:empId;
   document.getElementById('ed-desig').textContent=emp?(emp.designation||'Employee'):'';
   document.getElementById('ed-total').textContent=tasks.length;document.getElementById('ed-done').textContent=done.length;
-  document.getElementById('ed-pending').textContent=pend.length;document.getElementById('ed-missed').textContent=miss.length;
+  document.getElementById('ed-pending').textContent=pend.length;{const pe=document.getElementById('ed-pipeline');if(pe)pe.textContent=pipelineList().length;}document.getElementById('ed-missed').textContent=miss.length;
   document.getElementById('ed-kpi').textContent=avg||'—';document.getElementById('ed-kpi').style.color=kpiClr;
   const rate=tasks.filter(x=>x.status!=='Excused'&&x.status!=='Awaiting Approval').length?Math.round((done.length/tasks.filter(x=>x.status!=='Excused'&&x.status!=='Awaiting Approval').length)*100):0;
   document.getElementById('ed-rate-bar').style.width=rate+'%';document.getElementById('ed-rate-num').textContent=rate+'%';
