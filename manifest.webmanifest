@@ -1,0 +1,21 @@
+{
+  "name": "Pearl Desk | HR",
+  "short_name": "Pearl Desk",
+  "description": "Task, KPI and team management - Pristine Pearl Pharma",
+  "id": "./",
+  "start_url": "./?src=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a1e2a",
+  "theme_color": "#1a1e2a",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "My tasks", "url": "./?go=emp", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]},
+    {"name": "Chat", "url": "./?go=chat", "icons": [{"src": "icon-192.png", "sizes": "192x192"}]}
+  ]
+}
